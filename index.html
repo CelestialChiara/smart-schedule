@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Smart Student Assistant</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#4a6cf7" />
+<style>
+  :root{
+    --primary:#4a6cf7; --bg:#f6f7fb; --card:#ffffff; --text:#1f2230; --muted:#6b7280; --ring:#e6e8f2;
+  }
+  body.dark{ --bg:#151725; --card:#1e2132; --text:#e6e8f2; --muted:#a3a7bb; --ring:#2a2d41; }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui, -apple-system, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(180deg,var(--primary),#3f5fe0);
+    color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px
+  }
+  header .title{ font-weight:800; font-size:16px }
+  header .spacer{ flex:1 }
+  header .clock{ font-weight:700 }
+
+  .container{ padding:14px 14px 96px }
+  h2{ margin:12px 4px 8px; font-size:13px; color:var(--muted); text-transform:uppercase }
+
+  .card{
+    background:var(--card); border:1px solid var(--ring);
+    border-radius:14px; padding:12px; margin:10px 0;
+    box-shadow:0 6px 18px rgba(0,0,0,.05)
+  }
+  .row{ display:flex; justify-content:space-between; align-items:center; gap:8px }
+  .time{ color:var(--primary); font-weight:800 }
+  .sub{ color:var(--muted); font-size:12px }
+  .pill{ padding:3px 7px; border-radius:8px; background:#eef2ff; color:#3742b0; font-size:12px; border:1px solid #dde3ff }
+  body.dark .pill{ background:#23284a; color:#cfd6ff; border-color:#2f3770 }
+  .link{ color:#0ea5e9; cursor:pointer; font-weight:700 }
+  .link:hover{text-decoration:underline}
+  .btn{ border:none; background:var(--primary); color:#fff; font-weight:700;
+        padding:8px 12px; border-radius:10px; cursor:pointer }
+  .btn.outline{ background:transparent; color:var(--primary); border:1px solid var(--primary) }
+
+  nav{
+    position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--ring);
+    display:flex; justify-content:space-around; padding:8px 0; z-index:40
+  }
+  nav button{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; color:var(--muted);
+    font-size:11px; font-weight:700; cursor:pointer
+  }
+  nav button.active{ color:var(--primary) }
+  .emoji{ font-size:20px }
+
+  .page{ display:none } .page.active{ display:block; animation:fade .18s ease }
+  @keyframes fade{ from{opacity:.5; transform:translateY(4px)} to{opacity:1; transform:none} }
+
+  iframe{ border-radius:12px; border:1px solid var(--ring) }
+
+  /* toggles */
+  .switch{ position:relative; display:inline-block; width:44px; height:24px }
+  .switch input{ display:none }
+  .slider{ position:absolute; inset:0; background:#cbd5e1; border-radius:999px; transition:.2s; cursor:pointer }
+  .slider:before{ content:""; position:absolute; height:18px; width:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s }
+  input:checked + .slider{ background:var(--primary) } input:checked + .slider:before{ transform:translateX(20px) }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">Smart Student Assistant</div>
+  <div class="spacer"></div>
+  <div class="clock" id="nowClk">--:--:--</div>
+</header>
+
+<nav id="nav">
+  <button data-page="dashboard" class="active"><span class="emoji">🏠</span>Home</button>
+  <button data-page="schedule"><span class="emoji">📅</span>Schedule</button>
+  <button data-page="map"><span class="emoji">🗺️</span>Map</button>
+  <button data-page="settings"><span class="emoji">⚙️</span>Settings</button>
+</nav>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="page active">
+    <div class="card">
+      <div class="row">
+        <div><b>Next Up</b></div>
+        <div id="countdown" class="sub">—</div>
+      </div>
+      <div id="nextInfo" class="sub">No upcoming class detected.</div>
+    </div>
+
+    <h2>Today</h2>
+    <div id="todayList"></div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section id="schedule" class="page">
+    <h2>Weekly Schedule</h2>
+    <input id="search" placeholder="Search discipline / lecturer / room…" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--ring);margin-bottom:10px">
+    <div id="weekList"></div>
+  </section>
+
+  <!-- MAP -->
+  <section id="map" class="page">
+    <h2>Campus Map</h2>
+    <div class="card sub" id="mapHint">Tip: open a classroom from the schedule to quickly jump here; then use search on the live map.</div>
+    <div class="card" style="height:520px">
+      <iframe id="mapFrame" src="https://yuujiso.github.io/aitumap/" width="100%" height="100%" allowfullscreen></iframe>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="page">
+    <div class="card row">
+      <div>🌙 Dark Mode</div>
+      <label class="switch"><input id="darkT" type="checkbox"><span class="slider"></span></label>
+    </div>
+    <div class="card row">
+      <div>🔔 Class reminders (10 min before)</div>
+      <label class="switch"><input id="notiT" type="checkbox"><span class="slider"></span></label>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ====== твоё обновлённое расписание ====== */
+const S = {
+"Monday":[
+{from:"10:00",to:"10:50",d:"Introduction to Programming 1",type:"Practice",room:"C1.2.228K",lec:"Syrym Sabyrzhan"},
+{from:"11:00",to:"11:50",d:"Introduction to Programming 1",type:"Practice",room:"C1.2.228K",lec:"Syrym Sabyrzhan"}],
+"Tuesday":[
+{from:"10:00",to:"10:50",d:"Foreign Language 1",type:"Practice",room:"C1.1.225P",lec:"Smagulova Moldir"},
+{from:"11:00",to:"11:50",d:"Foreign Language 1",type:"Practice",room:"C1.1.225P",lec:"Smagulova Moldir"}],
+"Wednesday":[
+{from:"10:00",to:"10:50",d:"Linear Algebra",type:"Practice",room:"C1.3.318",lec:"Absadykov Daniyar"},
+{from:"11:00",to:"11:50",d:"Linear Algebra",type:"Practice",room:"C1.3.318",lec:"Absadykov Daniyar"},
+{from:"12:00",to:"12:50",d:"Information and Communication Technologies",type:"Practice",room:"C1.2.242K",lec:"Rakym Akbota"},
+{from:"13:05",to:"13:55",d:"Information and Communication Technologies",type:"Practice",room:"C1.2.242K",lec:"Rakym Akbota"}],
+"Thursday":[
+{from:"10:00",to:"10:50",d:"Linear Algebra",type:"Lecture",room:"C1.1.252L",lec:"Abutalipova Shynar"},
+{from:"11:00",to:"11:50",d:"Linear Algebra",type:"Lecture",room:"C1.1.252L",lec:"Abutalipova Shynar"},
+{from:"12:00",to:"12:50",d:"Introduction to Programming 1",type:"Practice",room:"C1.2.228K",lec:"Syrym Sabyrzhan"}],
+"Friday":[
+{from:"08:00",to:"08:50",d:"Calculus 1",type:"Lecture",room:"C1.1.328L",lec:"Usipbayev Amirbek"},
+{from:"09:00",to:"09:50",d:"Calculus 1",type:"Lecture",room:"C1.1.328L",lec:"Usipbayev Amirbek"},
+{from:"12:00",to:"12:50",d:"Calculus 1",type:"Practice",room:"C1.1.326L",lec:"Usipbayev Amirbek"},
+{from:"13:05",to:"13:55",d:"Calculus 1",type:"Practice",room:"C1.1.326L",lec:"Usipbayev Amirbek"}],
+"Saturday":[]
+};
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const $=s=>document.querySelector(s);
+const toMin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+
+/* ======= карточка пары ======= */
+function cardHTML(x, day){
+  const onMap = (x.room && x.room!=="—")
+    ? `<span class="link" onclick="openMap('${x.room}')">📍 ${x.room}</span>`
+    : `<span class="sub">📍 —</span>`;
+  const key = `${day}|${x.from}|${x.d}`;
+  const star = isFav(key) ? "⭐" : "☆";
+  return `<div class="card">
+    <div class="row"><div class="time">${x.from}-${x.to}</div><span class="pill">${x.type}</span></div>
+    <div class="row" style="margin-top:6px">
+      <div><b>${x.d}</b></div>
+      <div class="link" onclick="toggleFav('${key}')">${star}</div>
+    </div>
+    <div class="sub" style="margin-top:2px">${onMap} • ${x.lec}</div>
+  </div>`;
+}
+
+/* ======= сегодня + next up ======= */
+function getUseDay(date=new Date()){
+  const n=date.getDay(); // 0 Sun … 6 Sat
+  if(n===0) return "Monday";
+  return DAYS[n-1]||"Monday";
+}
+function renderToday(){
+  const useDay=getUseDay();
+  const today=(S[useDay]||[]).slice().sort((a,b)=>toMin(a.from)-toMin(b.from));
+  $("#todayList").innerHTML = today.map(x=>cardHTML(x,useDay)).join("") || `<div class="card">No classes today.</div>`;
+}
+function updateNextUp(){
+  const now=new Date();
+  const cur=now.getHours()*60+now.getMinutes();
+  const useDay=getUseDay(now);
+  const today=(S[useDay]||[]).slice().sort((a,b)=>toMin(a.from)-toMin(b.from));
+  const upcoming=today.filter(x=>toMin(x.to)>cur);
+  const next=upcoming[0];
+  if(next){
+    const diffSec = Math.max(0, toMin(next.from)*60 - (cur*60 + now.getSeconds()));
+    const m=Math.floor(diffSec/60), s=diffSec%60;
+    $("#nextInfo").innerHTML = `${next.d} at ${next.from} • ${next.room}`;
+    $("#countdown").textContent = diffSec ? `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` : "Now";
+  }else{
+    $("#nextInfo").textContent="All done for today 🎉";
+    $("#countdown").textContent="—";
+  }
+}
+
+/* ======= неделя + поиск ======= */
+function renderWeek(){
+  const q=$("#search").value.trim().toLowerCase();
+  let out="";
+  for(const d of DAYS){
+    let list=(S[d]||[]).slice().sort((a,b)=>toMin(a.from)-toMin(b.from));
+    if(q){
+      list=list.filter(x=>
+        (x.d||"").toLowerCase().includes(q) ||
+        (x.lec||"").toLowerCase().includes(q) ||
+        (x.room||"").toLowerCase().includes(q)
+      );
+      if(!list.length) continue;
+    }
+    out += `<h2>${d}</h2>` + list.map(x=>cardHTML(x,d)).join("");
+  }
+  $("#weekList").innerHTML = out || `<div class="card">No matches</div>`;
+}
+$("#search").addEventListener("input", renderWeek);
+
+/* ======= favorites ======= */
+function isFav(key){ const arr=JSON.parse(localStorage.getItem("favs")||"[]"); return arr.includes(key); }
+function toggleFav(key){
+  let arr=JSON.parse(localStorage.getItem("favs")||"[]");
+  arr = arr.includes(key) ? arr.filter(k=>k!==key) : [...arr,key];
+  localStorage.setItem("favs", JSON.stringify(arr));
+  renderToday(); renderWeek();
+}
+
+/* ======= карта ======= */
+function openMap(room){
+  showPage("map");
+  $("#mapHint").innerHTML=`Find classroom <b>${room}</b> using the search box on the map.`;
+  // Встроенная карта не принимает параметры поиска через URL,
+  // поэтому сразу показываем подсказку с номером аудитории.
+}
+
+/* ======= навигация ======= */
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.page===id));
+}
+document.getElementById("nav").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(b) showPage(b.dataset.page);
+});
+
+/* ======= dark mode ======= */
+const darkT=$("#darkT");
+if(localStorage.getItem("dark")==="1"){ document.body.classList.add("dark"); darkT.checked=true; }
+darkT.onchange=()=>{ const on=darkT.checked; document.body.classList.toggle("dark",on); localStorage.setItem("dark", on?"1":"0"); };
+
+/* ======= уведомления за 10 минут ======= */
+const notiT=$("#notiT");
+if(localStorage.getItem("notif")==="1"){ notiT.checked=true; }
+let notifTimers=[];
+function clearTimers(){ notifTimers.forEach(t=>clearTimeout(t)); notifTimers=[]; }
+
+async function scheduleNotifications(){
+  clearTimers();
+  if(!notiT.checked) return;
+
+  if(!("Notification" in window)){ alert("Notifications not supported."); return; }
+  if(Notification.permission==="default"){ await Notification.requestPermission(); }
+  if(Notification.permission!=="granted"){ alert("Enable notifications in browser settings."); return; }
+
+  const now=new Date();
+  const useDay=getUseDay(now);
+  const today=S[useDay]||[];
+
+  const nowMs=now.getTime();
+  today.forEach(ev=>{
+    const [hh,mm]=ev.from.split(":").map(Number);
+    const start=new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+    const fire = new Date(start.getTime() - 10*60*1000);
+    const ms = fire.getTime() - nowMs;
+    if(ms > 1000){ // будущее
+      const t=setTimeout(()=>{
+        new Notification("Class in 10 minutes", { body:`${ev.d} at ${ev.from} • ${ev.room}` });
+      }, ms);
+      notifTimers.push(t);
+    }
+  });
+}
+notiT.onchange=()=>{ localStorage.setItem("notif", notiT.checked?"1":"0"); scheduleNotifications(); };
+
+/* ======= живые часы ======= */
+function tick(){
+  const d=new Date();
+  const hh=String(d.getHours()).padStart(2,"0");
+  const mm=String(d.getMinutes()).padStart(2,"0");
+  const ss=String(d.getSeconds()).padStart(2,"0");
+  $("#nowClk").textContent=`${hh}:${mm}:${ss}`;
+  updateNextUp();
+}
+setInterval(tick,1000); tick();
+
+/* ======= init ======= */
+function init(){
+  renderToday();
+  renderWeek();
+  if(notiT.checked) scheduleNotifications();
+}
+init();
+
+/* expose for inline handlers */
+window.openMap=openMap;
+window.toggleFav=toggleFav;
+</script>
+</body>
+</html>
