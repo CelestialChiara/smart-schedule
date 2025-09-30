@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Student Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fd;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: #4a6cf7;
+      color: white;
+      font-size: 18px;
+    }
+    .container {
+      padding: 20px;
+    }
+    h2 {
+      margin-top: 30px;
+      font-size: 20px;
+      color: #4a6cf7;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 10px 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .progress-bar {
+      background: #ddd;
+      border-radius: 8px;
+      height: 8px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .progress {
+      height: 100%;
+      width: 50%;
+      background: #4a6cf7;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+    }
+    nav a {
+      text-decoration: none;
+      color: #4a6cf7;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span>📅 Smart Student Assistant</span>
+    <span>🔔</span>
+  </header>
+
+  <div class="container">
+    <h2>Today’s Schedule</h2>
+    <div class="card">Linear Algebra – 10:00–10:50 (C1.111)</div>
+    <div class="card">Calculus – 11:00–11:50 (C1.111)</div>
+
+    <h2>Assignments</h2>
+    <div class="card">
+      Essay Draft – Due Sep 30
+      <div class="progress-bar"><div class="progress"></div></div>
+    </div>
+
+    <h2>Exams</h2>
+    <div class="card">History – Oct 3 ⏰ 3 days left</div>
+  </div>
+
+  <nav>
+    <a href="#">Dashboard</a>
+    <a href="#">Assignments</a>
+    <a href="#">Exams</a>
+    <a href="#">Settings</a>
+  </nav>
+</body>
+</html>
